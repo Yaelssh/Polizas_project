@@ -32,9 +32,6 @@ public class Vista extends JFrame {
             }
         });
 
-        this.add(btn);
-        this.add(lbl);
-        this.setVisible(true);
     }
 
     public static void main(String[] args) {
