@@ -34,7 +34,4 @@ public class Vista extends JFrame {
 
     }
 
-    public static void main(String[] args) {
-        new Vista();
-    }
 }
