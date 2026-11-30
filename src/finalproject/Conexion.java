@@ -14,4 +14,13 @@ private static final String URL = "jdbc:mysql://localhost:3306/FinalProject?useU
     public static Connection getConexion() throws SQLException {
         return DriverManager.getConnection(URL, USUARIO, PASSWORD);
     }
+
+    // Solo para probar. Bórralo cuando ya funcione.
+    public static void main(String[] args) {
+        try (Connection cnx = getConexion()) {
+            System.out.println("Conexión exitosa");
+        } catch (SQLException e) {
+            System.out.println("Error de conexión: " + e.getMessage());
+        }
+    }
 }
