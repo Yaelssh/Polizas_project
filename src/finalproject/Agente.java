@@ -1,19 +1,32 @@
 package finalproject;
 
-import finalproject.Trabajador;
+public class Agente extends Trabajador {
 
-public class Agente {
-    
-    public void Registrar(){
-        
+    public Agente() {
+        super();
     }
-    
-    public void Eliminar(){
-        
+
+    public Agente(int idTrabajador, int idPersona, String primerNombre, String segundoNombre,
+                  String apellidoPaterno, String apellidoMaterno, String telefono,
+                  String correo, String numColaborador, Agencia agencia) {
+        super(idTrabajador, idPersona, primerNombre, segundoNombre, apellidoPaterno,
+              apellidoMaterno, telefono, correo, numColaborador, agencia);
     }
-    
-    public void Actualizar(){
-        
+
+    @Override
+    public Rol getRol() {
+        return Rol.AGENTE;
     }
-    
+
+    public String registrarVehiculo() {
+        return "Agente " + getNombreCompleto() + " registrando vehículo.";
+    }
+
+    public String registrarPoliza() {
+        return "Agente " + getNombreCompleto() + " emitiendo póliza.";
+    }
+
+    public String renovarContrato() {
+        return "Agente " + getNombreCompleto() + " renovando contrato de póliza.";
+    }
 }
