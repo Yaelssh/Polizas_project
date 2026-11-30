@@ -3,23 +3,15 @@ package finalproject;
 import java.sql.*;
 import java.sql.SQLException;
 import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 
 public class Conexion {
 
-    public Connection cnx;
-    public ResultSet rs;
-    public PreparedStatement ps;
+private static final String URL = "jdbc:mysql://localhost:3306/FinalProject?useUnicode=true&characterEncoding=UTF-8";
+    private static final String USUARIO = "root";
+    private static final String PASSWORD = "";
 
-    public Conexion() {
-        try {
-            cnx = DriverManager.getConnection("jdbc:mysql://localhost/proyecto", "root", "");
-            System.out.println("Conexión exitosa");
-        } catch (SQLException e) {
-            System.out.println("Error de conexión");
-        }
-
+    public static Connection getConexion() throws SQLException {
+        return DriverManager.getConnection(URL, USUARIO, PASSWORD);
     }
 }
