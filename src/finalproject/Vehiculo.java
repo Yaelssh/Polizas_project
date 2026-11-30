@@ -9,21 +9,16 @@ public class Vehiculo {
     private String numeroSerie;
     private int anio;
     private Cliente cliente;
-    private Modelo modelo;
     private TipoVehiculo tipoVehiculo;
+    private Modelo modelo;
 
     public Vehiculo() {
     }
 
-    public Vehiculo(int idVehiculo, String placas, String numeroSerie, int anio,
-                    Cliente cliente, Modelo modelo, TipoVehiculo tipoVehiculo) {
+    public Vehiculo(int idVehiculo, TipoVehiculo tipoVehiculo, Modelo modelo) {
         this.idVehiculo = idVehiculo;
-        this.placas = placas;
-        this.numeroSerie = numeroSerie;
-        this.anio = anio;
-        this.cliente = cliente;
-        this.modelo = modelo;
         this.tipoVehiculo = tipoVehiculo;
+        this.modelo = modelo;
     }
 
     public int getIdVehiculo() { return idVehiculo; }
@@ -41,11 +36,11 @@ public class Vehiculo {
     public Cliente getCliente() { return cliente; }
     public void setCliente(Cliente cliente) { this.cliente = cliente; }
 
-    public Modelo getModelo() { return modelo; }
-    public void setModelo(Modelo modelo) { this.modelo = modelo; }
-
     public TipoVehiculo getTipoVehiculo() { return tipoVehiculo; }
     public void setTipoVehiculo(TipoVehiculo tipoVehiculo) { this.tipoVehiculo = tipoVehiculo; }
+
+    public Modelo getModelo() { return modelo; }
+    public void setModelo(Modelo modelo) { this.modelo = modelo; }
 
     @Override
     public boolean equals(Object o) {
@@ -61,11 +56,9 @@ public class Vehiculo {
 
     @Override
     public String toString() {
-        String descModelo = "";
-        if (modelo != null) {
-            String marca = (modelo.getMarca() != null) ? modelo.getMarca().getNombreMarca() + " " : "";
-            descModelo = " - " + marca + modelo.getNombreModelo() + " (" + anio + ")";
-        }
-        return placas + descModelo;
+        String marca = (modelo != null && modelo.getMarca() != null) ? modelo.getMarca().getNombreMarca() : "";
+        String mod = modelo != null ? modelo.getNombreModelo() : "";
+        String tipo = tipoVehiculo != null ? tipoVehiculo.getTipo() : "";
+        return marca + " " + mod + " (" + tipo + ")";
     }
 }

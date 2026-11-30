@@ -7,7 +7,8 @@ public class Colonia {
     private int idColonia;
     private String nombreColonia;
     private String codigoPostal;
-    private Municipio municipio;   
+    private Municipio municipio;
+
     public Colonia() {
     }
 

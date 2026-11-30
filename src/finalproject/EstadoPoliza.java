@@ -1,35 +1,25 @@
 package finalproject;
 
 public enum EstadoPoliza {
-
-
     ACTIVA("Activa"),
-    CANCELADA("Cancelada"),
-    VENCIDA("Vencida");
+    VENCIDA("Vencida"),
+    CANCELADA("Cancelada");
 
     private final String etiqueta;
-
 
     EstadoPoliza(String etiqueta) {
         this.etiqueta = etiqueta;
     }
 
-    public String getEtiqueta() {
-        return etiqueta;
-    }
-
-
-    public static EstadoPoliza desdeBD(String texto) {
-        if (texto == null) {
-            return null;
+    public static EstadoPoliza desdeBD(String valor) {
+        if (valor == null) return ACTIVA;
+        for (EstadoPoliza e : values()) {
+            if (e.name().equalsIgnoreCase(valor.trim()) || e.etiqueta.equalsIgnoreCase(valor.trim())) {
+                return e;
+            }
         }
-        try {
-            return EstadoPoliza.valueOf(texto.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        return ACTIVA;
     }
-
 
     @Override
     public String toString() {

@@ -45,6 +45,6 @@ public class Cobertura {
 
     @Override
     public String toString() {
-        return tipo;
+        return tipo + " ($" + String.format("%.2f", monto) + " - " + vigencia + ")";
     }
 }

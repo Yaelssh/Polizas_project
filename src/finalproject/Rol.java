@@ -1,7 +1,6 @@
 package finalproject;
 
 public enum Rol {
-
     ADMIN("Administrador"),
     AGENTE("Agente"),
     VENDEDOR("Vendedor"),
@@ -17,21 +16,14 @@ public enum Rol {
         return etiqueta;
     }
 
-
-    public boolean esTrabajador() {
-        return this != CLIENTE;
-    }
-
-
-    public static Rol desdeBD(String texto) {
-        if (texto == null) {
-            return null;
+    public static Rol desdeBD(String valor) {
+        if (valor == null) return AGENTE;
+        for (Rol r : values()) {
+            if (r.name().equalsIgnoreCase(valor.trim()) || r.etiqueta.equalsIgnoreCase(valor.trim())) {
+                return r;
+            }
         }
-        try {
-            return Rol.valueOf(texto.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+        return AGENTE;
     }
 
     @Override

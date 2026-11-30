@@ -8,7 +8,6 @@ public class Agencia extends Empresa {
     private String ubicacion;
 
     public Agencia() {
-        super();
     }
 
     public Agencia(int idAgencia, String nombre, String rfc, String correo, String telefono, String ubicacion) {

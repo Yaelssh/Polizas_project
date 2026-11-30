@@ -2,10 +2,10 @@ package finalproject;
 
 public abstract class Empresa {
 
-    protected String nombre;
-    protected String rfc;
-    protected String correo;
-    protected String telefono;
+    private String nombre;
+    private String rfc;
+    private String correo;
+    private String telefono;
 
     public Empresa() {
     }

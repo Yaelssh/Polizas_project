@@ -10,59 +10,42 @@ import java.util.List;
 
 public class TrabajadorDAO implements DAO<Trabajador> {
 
-    private static final String SELECT_BASE =
-            "SELECT t.id_trabajador, t.num_colaborador, t.tipo, "
-          + "       p.id_persona, p.primer_nombre, p.segundo_nombre, "
-          + "       p.apellido_paterno, p.apellido_materno, p.telefono, p.correo, "
-          + "       a.id_agencia, a.nombre AS nombre_agencia, a.rfc AS rfc_agencia, "
-          + "       a.correo AS correo_agencia, a.telefono AS telefono_agencia, a.ubicacion "
-          + "FROM trabajador t "
-          + "JOIN persona p ON p.id_persona = t.id_persona "
-          + "JOIN agencia a ON a.id_agencia = t.id_agencia ";
-
     @Override
     public int create(Trabajador t) throws SQLException {
-        String sqlPersona = "INSERT INTO persona (primer_nombre, segundo_nombre, apellido_paterno, apellido_materno, telefono, correo) VALUES (?, ?, ?, ?, ?, ?)";
-        String sqlTrabajador = "INSERT INTO trabajador (num_colaborador, tipo, id_persona, id_agencia) VALUES (?, ?, ?, ?)";
-
         try (Connection cnx = Conexion.getConexion()) {
             cnx.setAutoCommit(false);
             try {
-                int idPersona;
-                try (PreparedStatement ps = cnx.prepareStatement(sqlPersona, Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setString(1, t.getPrimerNombre());
-                    ps.setString(2, t.getSegundoNombre());
-                    ps.setString(3, t.getApellidoPaterno());
-                    ps.setString(4, t.getApellidoMaterno());
-                    ps.setString(5, t.getTelefono());
-                    ps.setString(6, t.getCorreo());
-                    ps.executeUpdate();
-                    try (ResultSet rs = ps.getGeneratedKeys()) {
-                        if (!rs.next()) throw new SQLException("No se generó id_persona.");
-                        idPersona = rs.getInt(1);
+                int idAgencia = obtenerOCrearAgencia(cnx, t.getAgencia().getNombre());
+                t.getAgencia().setIdAgencia(idAgencia);
+
+                String sqlPer = "INSERT INTO persona (primer_nombre, telefono, correo) VALUES (?, ?, ?)";
+                try (PreparedStatement psPer = cnx.prepareStatement(sqlPer, Statement.RETURN_GENERATED_KEYS)) {
+                    psPer.setString(1, t.getNombreCompleto());
+                    psPer.setString(2, t.getTelefono());
+                    psPer.setString(3, t.getCorreo());
+                    psPer.executeUpdate();
+                    try (ResultSet rs = psPer.getGeneratedKeys()) {
+                        if (rs.next()) t.setIdPersona(rs.getInt(1));
                     }
                 }
 
+                String sqlTrab = "INSERT INTO trabajador (num_colaborador, tipo, id_persona, id_agencia) VALUES (?, ?, ?, ?)";
                 int filas;
-                try (PreparedStatement ps = cnx.prepareStatement(sqlTrabajador, Statement.RETURN_GENERATED_KEYS)) {
-                    ps.setString(1, t.getNumColaborador());
-                    ps.setString(2, t.getRol().name());
-                    ps.setInt(3, idPersona);
-                    ps.setInt(4, t.getAgencia().getIdAgencia());
-                    filas = ps.executeUpdate();
-                    try (ResultSet rs = ps.getGeneratedKeys()) {
+                try (PreparedStatement psTrab = cnx.prepareStatement(sqlTrab, Statement.RETURN_GENERATED_KEYS)) {
+                    psTrab.setString(1, t.getNumColaborador());
+                    psTrab.setString(2, t.getRol().name());
+                    psTrab.setInt(3, t.getIdPersona());
+                    psTrab.setInt(4, idAgencia);
+                    filas = psTrab.executeUpdate();
+                    try (ResultSet rs = psTrab.getGeneratedKeys()) {
                         if (rs.next()) t.setIdTrabajador(rs.getInt(1));
                     }
                 }
-
-                t.setIdPersona(idPersona);
                 cnx.commit();
                 return filas;
             } catch (SQLException ex) {
                 cnx.rollback();
                 throw ex;
-            } finally {
-                cnx.setAutoCommit(true);
             }
         }
     }
@@ -70,12 +53,40 @@ public class TrabajadorDAO implements DAO<Trabajador> {
     @Override
     public List<Trabajador> read() throws SQLException {
         List<Trabajador> lista = new ArrayList<>();
-        String sql = SELECT_BASE + "ORDER BY p.apellido_paterno, p.apellido_materno, p.primer_nombre";
+        String sql = "SELECT t.id_trabajador, t.num_colaborador, t.tipo, "
+                   + "       p.id_persona, p.primer_nombre, p.telefono, p.correo, "
+                   + "       a.id_agencia, a.nombre AS nombre_agencia, a.rfc, a.correo AS correo_ag, a.telefono AS tel_ag, a.ubicacion "
+                   + "FROM trabajador t "
+                   + "JOIN persona p ON p.id_persona = t.id_persona "
+                   + "JOIN agencia a ON a.id_agencia = t.id_agencia "
+                   + "ORDER BY p.primer_nombre";
         try (Connection cnx = Conexion.getConexion();
              PreparedStatement ps = cnx.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                lista.add(mapearTrabajador(rs));
+                Agencia ag = new Agencia(
+                        rs.getInt("id_agencia"),
+                        rs.getString("nombre_agencia"),
+                        rs.getString("rfc"),
+                        rs.getString("correo_ag"),
+                        rs.getString("tel_ag"),
+                        rs.getString("ubicacion")
+                );
+                Rol rol = Rol.desdeBD(rs.getString("tipo"));
+                int idTrab = rs.getInt("id_trabajador");
+                int idPer = rs.getInt("id_persona");
+                String nom = rs.getString("primer_nombre");
+                String tel = rs.getString("telefono");
+                String cor = rs.getString("correo");
+                String num = rs.getString("num_colaborador");
+
+                if (rol == Rol.ADMIN) {
+                    lista.add(new Admin(idTrab, idPer, nom, tel, cor, num, ag));
+                } else if (rol == Rol.VENDEDOR) {
+                    lista.add(new Vendedor(idTrab, idPer, nom, tel, cor, num, ag));
+                } else {
+                    lista.add(new Agente(idTrab, idPer, nom, tel, cor, num, ag));
+                }
             }
         }
         return lista;
@@ -83,15 +94,9 @@ public class TrabajadorDAO implements DAO<Trabajador> {
 
     public List<Agente> readAgentes() throws SQLException {
         List<Agente> agentes = new ArrayList<>();
-        String sql = SELECT_BASE + "WHERE t.tipo = 'AGENTE' ORDER BY p.apellido_paterno, p.primer_nombre";
-        try (Connection cnx = Conexion.getConexion();
-             PreparedStatement ps = cnx.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                Trabajador t = mapearTrabajador(rs);
-                if (t instanceof Agente) {
-                    agentes.add((Agente) t);
-                }
+        for (Trabajador t : read()) {
+            if (t instanceof Agente) {
+                agentes.add((Agente) t);
             }
         }
         return agentes;
@@ -99,112 +104,75 @@ public class TrabajadorDAO implements DAO<Trabajador> {
 
     @Override
     public int update(Trabajador t) throws SQLException {
-        String sqlPersona = "UPDATE persona SET primer_nombre = ?, segundo_nombre = ?, apellido_paterno = ?, apellido_materno = ?, telefono = ?, correo = ? WHERE id_persona = ?";
-        String sqlTrabajador = "UPDATE trabajador SET num_colaborador = ?, tipo = ?, id_agencia = ? WHERE id_trabajador = ?";
-
         try (Connection cnx = Conexion.getConexion()) {
             cnx.setAutoCommit(false);
             try {
-                try (PreparedStatement ps = cnx.prepareStatement(sqlPersona)) {
-                    ps.setString(1, t.getPrimerNombre());
-                    ps.setString(2, t.getSegundoNombre());
-                    ps.setString(3, t.getApellidoPaterno());
-                    ps.setString(4, t.getApellidoMaterno());
-                    ps.setString(5, t.getTelefono());
-                    ps.setString(6, t.getCorreo());
-                    ps.setInt(7, t.getIdPersona());
-                    ps.executeUpdate();
+                int idAgencia = obtenerOCrearAgencia(cnx, t.getAgencia().getNombre());
+                try (PreparedStatement psPer = cnx.prepareStatement(
+                        "UPDATE persona SET primer_nombre = ?, telefono = ?, correo = ? WHERE id_persona = ?")) {
+                    psPer.setString(1, t.getNombreCompleto());
+                    psPer.setString(2, t.getTelefono());
+                    psPer.setString(3, t.getCorreo());
+                    psPer.setInt(4, t.getIdPersona());
+                    psPer.executeUpdate();
                 }
-
                 int filas;
-                try (PreparedStatement ps = cnx.prepareStatement(sqlTrabajador)) {
-                    ps.setString(1, t.getNumColaborador());
-                    ps.setString(2, t.getRol().name());
-                    ps.setInt(3, t.getAgencia().getIdAgencia());
-                    ps.setInt(4, t.getIdTrabajador());
-                    filas = ps.executeUpdate();
+                try (PreparedStatement psTrab = cnx.prepareStatement(
+                        "UPDATE trabajador SET num_colaborador = ?, tipo = ?, id_agencia = ? WHERE id_trabajador = ?")) {
+                    psTrab.setString(1, t.getNumColaborador());
+                    psTrab.setString(2, t.getRol().name());
+                    psTrab.setInt(3, idAgencia);
+                    psTrab.setInt(4, t.getIdTrabajador());
+                    filas = psTrab.executeUpdate();
                 }
-
                 cnx.commit();
                 return filas;
             } catch (SQLException ex) {
                 cnx.rollback();
                 throw ex;
-            } finally {
-                cnx.setAutoCommit(true);
             }
         }
     }
 
     @Override
     public int delete(Trabajador t) throws SQLException {
-        String sqlTrabajador = "DELETE FROM trabajador WHERE id_trabajador = ?";
-        String sqlPersona = "DELETE FROM persona WHERE id_persona = ?";
-
         try (Connection cnx = Conexion.getConexion()) {
             cnx.setAutoCommit(false);
             try {
                 int filas;
-                try (PreparedStatement ps = cnx.prepareStatement(sqlTrabajador)) {
-                    ps.setInt(1, t.getIdTrabajador());
-                    filas = ps.executeUpdate();
+                try (PreparedStatement psTrab = cnx.prepareStatement("DELETE FROM trabajador WHERE id_trabajador = ?")) {
+                    psTrab.setInt(1, t.getIdTrabajador());
+                    filas = psTrab.executeUpdate();
                 }
-
                 if (t.getIdPersona() > 0) {
-                    try (PreparedStatement ps = cnx.prepareStatement(sqlPersona)) {
-                        ps.setInt(1, t.getIdPersona());
-                        ps.executeUpdate();
+                    try (PreparedStatement psPer = cnx.prepareStatement("DELETE FROM persona WHERE id_persona = ?")) {
+                        psPer.setInt(1, t.getIdPersona());
+                        psPer.executeUpdate();
                     }
                 }
-
                 cnx.commit();
                 return filas;
             } catch (SQLException ex) {
                 cnx.rollback();
                 throw ex;
-            } finally {
-                cnx.setAutoCommit(true);
             }
         }
     }
 
-    private Trabajador mapearTrabajador(ResultSet rs) throws SQLException {
-        Agencia agencia = new Agencia(
-                rs.getInt("id_agencia"),
-                rs.getString("nombre_agencia"),
-                rs.getString("rfc_agencia"),
-                rs.getString("correo_agencia"),
-                rs.getString("telefono_agencia"),
-                rs.getString("ubicacion")
-        );
-
-        int idTrabajador = rs.getInt("id_trabajador");
-        int idPersona = rs.getInt("id_persona");
-        String primerNombre = rs.getString("primer_nombre");
-        String segundoNombre = rs.getString("segundo_nombre");
-        String apellidoPaterno = rs.getString("apellido_paterno");
-        String apellidoMaterno = rs.getString("apellido_materno");
-        String telefono = rs.getString("telefono");
-        String correo = rs.getString("correo");
-        String numColaborador = rs.getString("num_colaborador");
-
-        Rol rol = Rol.desdeBD(rs.getString("tipo"));
-        if (rol == null) {
-            throw new SQLException("Tipo de trabajador no válido en BD: " + rs.getString("tipo"));
+    private int obtenerOCrearAgencia(Connection cnx, String nombre) throws SQLException {
+        try (PreparedStatement ps = cnx.prepareStatement("SELECT id_agencia FROM agencia WHERE LOWER(nombre) = LOWER(?)")) {
+            ps.setString(1, nombre.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
         }
-
-        switch (rol) {
-            case ADMIN:
-                return new Admin(idTrabajador, idPersona, primerNombre, segundoNombre,
-                        apellidoPaterno, apellidoMaterno, telefono, correo, numColaborador, agencia);
-            case AGENTE:
-                return new Agente(idTrabajador, idPersona, primerNombre, segundoNombre,
-                        apellidoPaterno, apellidoMaterno, telefono, correo, numColaborador, agencia);
-            case VENDEDOR:
-                return new Vendedor(idTrabajador, idPersona, primerNombre, segundoNombre,
-                        apellidoPaterno, apellidoMaterno, telefono, correo, numColaborador, agencia);
-            default:
-                throw new SQLException("El rol " + rol + " no corresponde a un trabajador.");
+        try (PreparedStatement ps = cnx.prepareStatement("INSERT INTO agencia (nombre) VALUES (?)", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, nombre.trim());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) return rs.getInt(1);
+            }
         }
+        throw new SQLException("No se pudo registrar la agencia.");
     }
 }

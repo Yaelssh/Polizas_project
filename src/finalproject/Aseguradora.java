@@ -7,7 +7,6 @@ public class Aseguradora extends Empresa {
     private int idAseguradora;
 
     public Aseguradora() {
-        super();
     }
 
     public Aseguradora(int idAseguradora, String nombre, String rfc, String correo, String telefono) {

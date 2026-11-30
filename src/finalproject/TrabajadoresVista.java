@@ -15,10 +15,8 @@ import javax.swing.JTextField;
 
 public class TrabajadoresVista extends JPanel {
 
-    protected JTextField txtIdTrabajador, txtNumColaborador, txtPrimerNombre,
-            txtSegundoNombre, txtApellidoPaterno, txtApellidoMaterno, txtTelefono, txtCorreo;
+    protected JTextField txtId, txtNombreCompleto, txtNumColaborador, txtAgencia, txtTelefono, txtCorreo;
     protected JComboBox<Rol> cmbRol;
-    protected JComboBox<Agencia> cmbAgencia;
     protected JButton btnAgregar, btnActualizar, btnEliminar, btnLimpiar;
     protected JTable tabla;
     protected TrabajadorTM modeloTabla;
@@ -27,54 +25,43 @@ public class TrabajadoresVista extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        JPanel panelCampos = new JPanel(new GridLayout(5, 4, 8, 6));
-        panelCampos.setBorder(BorderFactory.createTitledBorder("Datos del Trabajador"));
+        JPanel panelCampos = new JPanel(new GridLayout(4, 4, 8, 6));
+        panelCampos.setBorder(BorderFactory.createTitledBorder("Registro de Trabajadores / Agentes"));
 
-        txtIdTrabajador = new JTextField();
-        txtIdTrabajador.setEditable(false);
+        txtId = new JTextField();
+        txtId.setEditable(false);
+        txtNombreCompleto = new JTextField();
         txtNumColaborador = new JTextField();
-
-        cmbRol = new JComboBox<>(new Rol[]{Rol.ADMIN, Rol.AGENTE, Rol.VENDEDOR});
-        cmbAgencia = new JComboBox<>();
-
-        txtPrimerNombre = new JTextField();
-        txtSegundoNombre = new JTextField();
-        txtApellidoPaterno = new JTextField();
-        txtApellidoMaterno = new JTextField();
+        cmbRol = new JComboBox<>(new Rol[]{Rol.AGENTE, Rol.ADMIN, Rol.VENDEDOR});
+        txtAgencia = new JTextField();
         txtTelefono = new JTextField();
         txtCorreo = new JTextField();
 
-        panelCampos.add(new JLabel("ID Trabajador:"));
-        panelCampos.add(txtIdTrabajador);
-        panelCampos.add(new JLabel("Núm. Colaborador:"));
+        panelCampos.add(new JLabel("ID:"));
+        panelCampos.add(txtId);
+        panelCampos.add(new JLabel("Nombre Completo:"));
+        panelCampos.add(txtNombreCompleto);
+
+        panelCampos.add(new JLabel("Num. Colaborador:"));
         panelCampos.add(txtNumColaborador);
-
-        panelCampos.add(new JLabel("Puesto / Rol:"));
+        panelCampos.add(new JLabel("Rol:"));
         panelCampos.add(cmbRol);
+
         panelCampos.add(new JLabel("Agencia:"));
-        panelCampos.add(cmbAgencia);
-
-        panelCampos.add(new JLabel("Primer Nombre:"));
-        panelCampos.add(txtPrimerNombre);
-        panelCampos.add(new JLabel("Segundo Nombre:"));
-        panelCampos.add(txtSegundoNombre);
-
-        panelCampos.add(new JLabel("Apellido Paterno:"));
-        panelCampos.add(txtApellidoPaterno);
-        panelCampos.add(new JLabel("Apellido Materno:"));
-        panelCampos.add(txtApellidoMaterno);
-
+        panelCampos.add(txtAgencia);
         panelCampos.add(new JLabel("Teléfono:"));
         panelCampos.add(txtTelefono);
+
         panelCampos.add(new JLabel("Correo:"));
         panelCampos.add(txtCorreo);
+        panelCampos.add(new JLabel());
+        panelCampos.add(new JLabel());
 
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
         btnAgregar = new JButton("Agregar");
         btnActualizar = new JButton("Actualizar");
         btnEliminar = new JButton("Eliminar");
         btnLimpiar = new JButton("Limpiar");
-
         panelBotones.add(btnAgregar);
         panelBotones.add(btnActualizar);
         panelBotones.add(btnEliminar);
@@ -89,13 +76,6 @@ public class TrabajadoresVista extends JPanel {
 
         add(panelNorte, BorderLayout.NORTH);
         add(new JScrollPane(tabla), BorderLayout.CENTER);
-    }
-
-    public void actualizarAgencias(List<Agencia> agencias) {
-        cmbAgencia.removeAllItems();
-        for (Agencia a : agencias) {
-            cmbAgencia.addItem(a);
-        }
     }
 
     public void actualizarTabla(List<Trabajador> lista) {

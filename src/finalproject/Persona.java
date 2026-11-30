@@ -4,31 +4,26 @@ import java.util.Objects;
 
 public class Persona {
 
-    protected int idPersona;
-    protected String primerNombre;
-    protected String segundoNombre;
-    protected String apellidoPaterno;
-    protected String apellidoMaterno;
-    protected String telefono;
-    protected String correo;
+    private int idPersona;
+    private String primerNombre;
+    private String segundoNombre;
+    private String apellidoPaterno;
+    private String apellidoMaterno;
+    private String telefono;
+    private String correo;
 
     public Persona() {
     }
 
-    public Persona(String primerNombre, String segundoNombre, String apellidoPaterno,
-                   String apellidoMaterno, String telefono, String correo) {
+    public Persona(int idPersona, String primerNombre, String segundoNombre,
+                   String apellidoPaterno, String apellidoMaterno, String telefono, String correo) {
+        this.idPersona = idPersona;
         this.primerNombre = primerNombre;
         this.segundoNombre = segundoNombre;
         this.apellidoPaterno = apellidoPaterno;
         this.apellidoMaterno = apellidoMaterno;
         this.telefono = telefono;
         this.correo = correo;
-    }
-
-    public Persona(int idPersona, String primerNombre, String segundoNombre,
-                   String apellidoPaterno, String apellidoMaterno, String telefono, String correo) {
-        this(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno, telefono, correo);
-        this.idPersona = idPersona;
     }
 
     public int getIdPersona() { return idPersona; }
@@ -53,18 +48,16 @@ public class Persona {
     public void setCorreo(String correo) { this.correo = correo; }
 
     public String getNombreCompleto() {
-        StringBuilder sb = new StringBuilder();
-        if (primerNombre != null && !primerNombre.isBlank()) sb.append(primerNombre.trim()).append(" ");
-        if (segundoNombre != null && !segundoNombre.isBlank()) sb.append(segundoNombre.trim()).append(" ");
-        if (apellidoPaterno != null && !apellidoPaterno.isBlank()) sb.append(apellidoPaterno.trim()).append(" ");
-        if (apellidoMaterno != null && !apellidoMaterno.isBlank()) sb.append(apellidoMaterno.trim());
-        return sb.toString().trim();
+        return String.join(" ",
+                primerNombre != null ? primerNombre : "",
+                segundoNombre != null ? segundoNombre : "",
+                apellidoPaterno != null ? apellidoPaterno : "",
+                apellidoMaterno != null ? apellidoMaterno : ""
+        ).trim().replaceAll("\\s+", " ");
     }
 
-    public String consultar() {
-        return getNombreCompleto()
-                + " | Tel: " + (telefono != null ? telefono : "")
-                + " | Correo: " + (correo != null ? correo : "");
+    public void setNombreCompleto(String nombreCompleto) {
+        setPrimerNombre(nombreCompleto);
     }
 
     @Override

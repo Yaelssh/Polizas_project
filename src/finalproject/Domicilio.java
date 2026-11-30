@@ -7,14 +7,13 @@ public class Domicilio {
     private int idDomicilio;
     private String calle;
     private String numExterior;
-    private String numInterior;   
-    private Colonia colonia;      
+    private String numInterior;
+    private Colonia colonia;
 
     public Domicilio() {
     }
 
-    public Domicilio(int idDomicilio, String calle, String numExterior,
-                     String numInterior, Colonia colonia) {
+    public Domicilio(int idDomicilio, String calle, String numExterior, String numInterior, Colonia colonia) {
         this.idDomicilio = idDomicilio;
         this.calle = calle;
         this.numExterior = numExterior;
@@ -51,16 +50,10 @@ public class Domicilio {
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder(calle == null ? "" : calle);
-        if (numExterior != null && !numExterior.isBlank()) {
-            sb.append(" ").append(numExterior);
-        }
-        if (numInterior != null && !numInterior.isBlank()) {
-            sb.append(" Int. ").append(numInterior);
-        }
-        if (colonia != null) {
-            sb.append(", ").append(colonia);
-        }
-        return sb.toString();
+        String col = colonia != null ? colonia.getNombreColonia() : "";
+        String mun = (colonia != null && colonia.getMunicipio() != null) ? colonia.getMunicipio().getNombreMunicipio() : "";
+        String est = (colonia != null && colonia.getMunicipio() != null && colonia.getMunicipio().getEstado() != null)
+                ? colonia.getMunicipio().getEstado().getNombreEstado() : "";
+        return calle + " #" + numExterior + ", Col. " + col + ", " + mun + ", " + est;
     }
 }

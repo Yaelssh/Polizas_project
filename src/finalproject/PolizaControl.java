@@ -5,8 +5,6 @@ import java.awt.event.MouseEvent;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.List;
 import javax.swing.JOptionPane;
 
 public class PolizaControl {
@@ -15,13 +13,8 @@ public class PolizaControl {
     private final PolizaDAO dao = new PolizaDAO();
     private final ClienteDAO clienteDAO = new ClienteDAO();
     private final VehiculoDAO vehiculoDAO = new VehiculoDAO();
-    private final AgenciaDAO agenciaDAO = new AgenciaDAO();
-    private final AseguradoraDAO aseguradoraDAO = new AseguradoraDAO();
     private final CoberturaDAO coberturaDAO = new CoberturaDAO();
     private final TrabajadorDAO trabajadorDAO = new TrabajadorDAO();
-
-    private List<Vehiculo> todosVehiculos = new ArrayList<>();
-    private Poliza polizaSeleccionada = null;
 
     public PolizaControl(PolizasVista vista) {
         this.vista = vista;
@@ -31,60 +24,55 @@ public class PolizaControl {
         cargarTabla();
     }
 
-    private void cargarCatalogos() {
+    public void cargarCatalogos() {
         try {
-            todosVehiculos = vehiculoDAO.read();
+            Cliente cliSel = (Cliente) vista.cmbCliente.getSelectedItem();
+            Vehiculo vehSel = (Vehiculo) vista.cmbVehiculo.getSelectedItem();
+            Cobertura cobSel = (Cobertura) vista.cmbCobertura.getSelectedItem();
+            Agente agSel = (Agente) vista.cmbAgente.getSelectedItem();
 
             vista.cmbCliente.removeAllItems();
-            for (Cliente c : clienteDAO.read()) {
-                vista.cmbCliente.addItem(c);
-            }
+            for (Cliente c : clienteDAO.read()) vista.cmbCliente.addItem(c);
 
-            vista.cmbAgencia.removeAllItems();
-            for (Agencia a : agenciaDAO.read()) {
-                vista.cmbAgencia.addItem(a);
-            }
-
-            vista.cmbAseguradora.removeAllItems();
-            for (Aseguradora ase : aseguradoraDAO.read()) {
-                vista.cmbAseguradora.addItem(ase);
-            }
+            vista.cmbVehiculo.removeAllItems();
+            for (Vehiculo v : vehiculoDAO.read()) vista.cmbVehiculo.addItem(v);
 
             vista.cmbCobertura.removeAllItems();
-            for (Cobertura cob : coberturaDAO.read()) {
-                vista.cmbCobertura.addItem(cob);
-            }
+            for (Cobertura cob : coberturaDAO.read()) vista.cmbCobertura.addItem(cob);
 
             vista.cmbAgente.removeAllItems();
-            for (Agente ag : trabajadorDAO.readAgentes()) {
-                vista.cmbAgente.addItem(ag);
-            }
+            vista.cmbAgente.addItem(new Agente(0, 0, "", "", "", "", null));
+            for (Agente ag : trabajadorDAO.readAgentes()) vista.cmbAgente.addItem(ag);
+
+            if (cliSel != null) vista.cmbCliente.setSelectedItem(cliSel);
+            if (vehSel != null) vista.cmbVehiculo.setSelectedItem(vehSel);
+            if (cobSel != null) vista.cmbCobertura.setSelectedItem(cobSel);
+            if (agSel != null) vista.cmbAgente.setSelectedItem(agSel);
+
+            mostrarDatosCliente();
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(vista, "Error al cargar catálogos de póliza: " + ex.getMessage());
+            JOptionPane.showMessageDialog(vista, "Error al cargar catálogos: " + ex.getMessage());
         }
     }
 
-    private void filtrarVehiculosPorCliente() {
-        Cliente cliente = (Cliente) vista.cmbCliente.getSelectedItem();
-        vista.cmbVehiculo.removeAllItems();
-        if (cliente == null) return;
-
-        for (Vehiculo v : todosVehiculos) {
-            if (v.getCliente() != null && v.getCliente().getIdCliente() == cliente.getIdCliente()) {
-                vista.cmbVehiculo.addItem(v);
-            }
+    private void mostrarDatosCliente() {
+        Cliente c = (Cliente) vista.cmbCliente.getSelectedItem();
+        if (c != null) {
+            vista.txtDatosCliente.setText("Edad: " + c.getEdad() + " | RFC: " + c.getRfc() + " | Tel: " + c.getTelefono());
+        } else {
+            vista.txtDatosCliente.setText("");
         }
     }
 
-    private void sugerirPrecioCobertura() {
-        if (polizaSeleccionada != null) return;
+    private void sugerirPrecio() {
+        if (!vista.txtId.getText().isEmpty()) return;
         Cobertura cob = (Cobertura) vista.cmbCobertura.getSelectedItem();
         if (cob != null) {
             vista.txtPrecio.setText(String.valueOf(cob.getMonto()));
         }
     }
 
-    private void cargarTabla() {
+    public void cargarTabla() {
         try {
             vista.actualizarTabla(dao.read());
         } catch (SQLException ex) {
@@ -93,63 +81,48 @@ public class PolizaControl {
     }
 
     private void limpiar() {
-        polizaSeleccionada = null;
-        vista.txtIdPoliza.setText("");
+        vista.txtId.setText("");
         vista.txtNumPoliza.setText("");
+        vista.txtPlacas.setText("");
+        vista.txtAseguradora.setText("");
         LocalDate hoy = LocalDate.now();
         vista.txtFechaInicio.setText(hoy.toString());
         vista.txtFechaFin.setText(hoy.plusYears(1).toString());
         vista.cmbEstado.setSelectedItem(EstadoPoliza.ACTIVA);
-        if (vista.cmbCliente.getItemCount() > 0) {
-            vista.cmbCliente.setSelectedIndex(0);
-        }
-        sugerirPrecioCobertura();
+        if (vista.cmbCliente.getItemCount() > 0) vista.cmbCliente.setSelectedIndex(0);
+        if (vista.cmbVehiculo.getItemCount() > 0) vista.cmbVehiculo.setSelectedIndex(0);
+        if (vista.cmbCobertura.getItemCount() > 0) vista.cmbCobertura.setSelectedIndex(0);
+        if (vista.cmbAgente.getItemCount() > 0) vista.cmbAgente.setSelectedIndex(0);
+        mostrarDatosCliente();
+        sugerirPrecio();
         vista.tabla.clearSelection();
     }
 
-    private Poliza leerFormulario(int idPoliza) {
+    private Poliza leerFormulario(int id) {
         String numPoliza = vista.txtNumPoliza.getText().trim().toUpperCase();
+        String placas = vista.txtPlacas.getText().trim().toUpperCase();
+        String nomAseg = vista.txtAseguradora.getText().trim();
         Cliente cliente = (Cliente) vista.cmbCliente.getSelectedItem();
         Vehiculo vehiculo = (Vehiculo) vista.cmbVehiculo.getSelectedItem();
-        Agencia agencia = (Agencia) vista.cmbAgencia.getSelectedItem();
-        Aseguradora aseguradora = (Aseguradora) vista.cmbAseguradora.getSelectedItem();
         Cobertura cobertura = (Cobertura) vista.cmbCobertura.getSelectedItem();
         Agente agente = (Agente) vista.cmbAgente.getSelectedItem();
         EstadoPoliza estado = (EstadoPoliza) vista.cmbEstado.getSelectedItem();
 
-        if (numPoliza.isEmpty()) {
-            JOptionPane.showMessageDialog(vista, "Ingresa el número de póliza.");
+        if (numPoliza.isEmpty() || placas.isEmpty()) {
+            JOptionPane.showMessageDialog(vista, "Ingresa el número de póliza y las placas del vehículo.");
             return null;
         }
-        if (cliente == null || vehiculo == null) {
-            JOptionPane.showMessageDialog(vista, "Selecciona un cliente que tenga al menos un vehículo registrado.");
-            return null;
-        }
-        if (vehiculo.getCliente() == null || vehiculo.getCliente().getIdCliente() != cliente.getIdCliente()) {
-            JOptionPane.showMessageDialog(vista, "El vehículo seleccionado no pertenece al cliente indicado.");
-            return null;
-        }
-        if (agencia == null || aseguradora == null || cobertura == null || agente == null || estado == null) {
-            JOptionPane.showMessageDialog(vista, "Completa agencia, aseguradora, cobertura, agente y estado.");
-            return null;
-        }
-        if (agente.getRol() != Rol.AGENTE) {
-            JOptionPane.showMessageDialog(vista, "Solo un trabajador con rol AGENTE puede emitir pólizas.");
+        if (cliente == null || vehiculo == null || cobertura == null) {
+            JOptionPane.showMessageDialog(vista, "Registra y selecciona cliente, vehículo y cobertura.");
             return null;
         }
 
-        LocalDate fechaInicio;
-        LocalDate fechaFin;
+        LocalDate inicio, fin;
         try {
-            fechaInicio = LocalDate.parse(vista.txtFechaInicio.getText().trim());
-            fechaFin = LocalDate.parse(vista.txtFechaFin.getText().trim());
+            inicio = LocalDate.parse(vista.txtFechaInicio.getText().trim());
+            fin = LocalDate.parse(vista.txtFechaFin.getText().trim());
         } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(vista, "Usa el formato de fecha AAAA-MM-DD (ej. 2026-11-30).");
-            return null;
-        }
-
-        if (!fechaFin.isAfter(fechaInicio)) {
-            JOptionPane.showMessageDialog(vista, "La fecha de fin debe ser posterior a la fecha de inicio.");
+            JOptionPane.showMessageDialog(vista, "Usa formato de fecha AAAA-MM-DD.");
             return null;
         }
 
@@ -165,46 +138,35 @@ public class PolizaControl {
             return null;
         }
 
-        return new Poliza(
-                idPoliza,
-                numPoliza,
-                precio,
-                fechaInicio,
-                fechaFin,
-                estado,
-                vehiculo,
-                agencia,
-                aseguradora,
-                cobertura,
-                agente
-        );
+        Aseguradora aseguradora = nomAseg.isEmpty() ? null : new Aseguradora(0, nomAseg, "", "", "");
+        return new Poliza(id, numPoliza, placas, precio, inicio, fin, estado, cliente, vehiculo, cobertura, aseguradora, agente);
     }
 
     private void eventos() {
-        vista.cmbCliente.addActionListener(e -> filtrarVehiculosPorCliente());
-        vista.cmbCobertura.addActionListener(e -> sugerirPrecioCobertura());
+        vista.cmbCliente.addActionListener(e -> mostrarDatosCliente());
+        vista.cmbCobertura.addActionListener(e -> sugerirPrecio());
 
         vista.btnAgregar.addActionListener(e -> {
-            Poliza nueva = leerFormulario(0);
-            if (nueva == null) return;
+            Poliza p = leerFormulario(0);
+            if (p == null) return;
             try {
-                dao.create(nueva);
+                dao.create(p);
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(vista, "Error al emitir póliza: " + ex.getMessage());
+                JOptionPane.showMessageDialog(vista, "Error al guardar póliza: " + ex.getMessage());
             }
         });
 
         vista.btnActualizar.addActionListener(e -> {
-            if (polizaSeleccionada == null) {
+            if (vista.txtId.getText().isEmpty()) {
                 JOptionPane.showMessageDialog(vista, "Selecciona una póliza de la tabla.");
                 return;
             }
-            Poliza editada = leerFormulario(polizaSeleccionada.getIdPoliza());
-            if (editada == null) return;
+            Poliza p = leerFormulario(Integer.parseInt(vista.txtId.getText()));
+            if (p == null) return;
             try {
-                dao.update(editada);
+                dao.update(p);
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
@@ -213,21 +175,16 @@ public class PolizaControl {
         });
 
         vista.btnEliminar.addActionListener(e -> {
-            if (polizaSeleccionada == null) {
+            if (vista.txtId.getText().isEmpty()) {
                 JOptionPane.showMessageDialog(vista, "Selecciona una póliza de la tabla.");
                 return;
             }
-            int confirm = JOptionPane.showConfirmDialog(vista,
-                    "¿Eliminar la póliza " + polizaSeleccionada.getNumPoliza() + "?",
-                    "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
-            if (confirm != JOptionPane.YES_OPTION) return;
-
             try {
-                dao.delete(polizaSeleccionada);
+                dao.delete(new Poliza(Integer.parseInt(vista.txtId.getText()), "", "", 0, null, null, null, null, null, null, null, null));
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(vista, "No se puede eliminar (puede tener pagos o reportes asociados): " + ex.getMessage());
+                JOptionPane.showMessageDialog(vista, "Error al eliminar póliza: " + ex.getMessage());
             }
         });
 
@@ -238,32 +195,21 @@ public class PolizaControl {
             public void mouseClicked(MouseEvent e) {
                 int fila = vista.tabla.getSelectedRow();
                 if (fila >= 0) {
-                    polizaSeleccionada = vista.modeloTabla.getPoliza(fila);
-                    vista.txtIdPoliza.setText(String.valueOf(polizaSeleccionada.getIdPoliza()));
-                    vista.txtNumPoliza.setText(polizaSeleccionada.getNumPoliza());
-                    vista.txtPrecio.setText(String.valueOf(polizaSeleccionada.getPrecio()));
-                    vista.txtFechaInicio.setText(String.valueOf(polizaSeleccionada.getFechaInicio()));
-                    vista.txtFechaFin.setText(String.valueOf(polizaSeleccionada.getFechaFin()));
-                    vista.cmbEstado.setSelectedItem(polizaSeleccionada.getEstado());
-
-                    if (polizaSeleccionada.getCliente() != null) {
-                        vista.cmbCliente.setSelectedItem(polizaSeleccionada.getCliente());
-                    }
-                    if (polizaSeleccionada.getVehiculo() != null) {
-                        vista.cmbVehiculo.setSelectedItem(polizaSeleccionada.getVehiculo());
-                    }
-                    if (polizaSeleccionada.getAgencia() != null) {
-                        vista.cmbAgencia.setSelectedItem(polizaSeleccionada.getAgencia());
-                    }
-                    if (polizaSeleccionada.getAseguradora() != null) {
-                        vista.cmbAseguradora.setSelectedItem(polizaSeleccionada.getAseguradora());
-                    }
-                    if (polizaSeleccionada.getCobertura() != null) {
-                        vista.cmbCobertura.setSelectedItem(polizaSeleccionada.getCobertura());
-                    }
-                    if (polizaSeleccionada.getAgente() != null) {
-                        vista.cmbAgente.setSelectedItem(polizaSeleccionada.getAgente());
-                    }
+                    Poliza p = vista.modeloTabla.getPoliza(fila);
+                    vista.txtId.setText(String.valueOf(p.getIdPoliza()));
+                    vista.txtNumPoliza.setText(p.getNumPoliza());
+                    vista.txtPlacas.setText(p.getPlacas());
+                    vista.txtAseguradora.setText(p.getAseguradora() != null ? p.getAseguradora().getNombre() : "");
+                    vista.txtFechaInicio.setText(String.valueOf(p.getFechaInicio()));
+                    vista.txtFechaFin.setText(String.valueOf(p.getFechaFin()));
+                    vista.txtPrecio.setText(String.valueOf(p.getPrecio()));
+                    vista.cmbEstado.setSelectedItem(p.getEstado());
+                    vista.cmbCliente.setSelectedItem(p.getCliente());
+                    vista.cmbVehiculo.setSelectedItem(p.getVehiculo());
+                    vista.cmbCobertura.setSelectedItem(p.getCobertura());
+                    if (p.getAgente() != null) vista.cmbAgente.setSelectedItem(p.getAgente());
+                    else vista.cmbAgente.setSelectedIndex(0);
+                    mostrarDatosCliente();
                 }
             }
         });

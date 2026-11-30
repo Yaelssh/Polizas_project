@@ -7,7 +7,7 @@ import javax.swing.table.AbstractTableModel;
 public class TrabajadorTM extends AbstractTableModel {
 
     private List<Trabajador> lista = new ArrayList<>();
-    private final String[] columnas = {"ID", "Num. Colaborador", "Puesto", "Nombre Completo", "Teléfono", "Correo", "Agencia"};
+    private final String[] columnas = {"ID", "Nombre Completo", "Num. Colaborador", "Rol", "Agencia", "Teléfono", "Correo"};
 
     public void llenar(List<Trabajador> lista) {
         this.lista = lista;
@@ -19,31 +19,25 @@ public class TrabajadorTM extends AbstractTableModel {
     }
 
     @Override
-    public int getRowCount() {
-        return lista.size();
-    }
+    public int getRowCount() { return lista.size(); }
 
     @Override
-    public int getColumnCount() {
-        return columnas.length;
-    }
+    public int getColumnCount() { return columnas.length; }
 
     @Override
-    public String getColumnName(int col) {
-        return columnas[col];
-    }
+    public String getColumnName(int col) { return columnas[col]; }
 
     @Override
     public Object getValueAt(int row, int col) {
         Trabajador t = lista.get(row);
         switch (col) {
             case 0: return t.getIdTrabajador();
-            case 1: return t.getNumColaborador();
-            case 2: return t.getRol().getEtiqueta();
-            case 3: return t.getNombreCompleto();
-            case 4: return t.getTelefono();
-            case 5: return t.getCorreo();
-            case 6: return t.getAgencia() != null ? t.getAgencia().getNombre() : "";
+            case 1: return t.getNombreCompleto();
+            case 2: return t.getNumColaborador();
+            case 3: return t.getRol() != null ? t.getRol().getEtiqueta() : "";
+            case 4: return t.getAgencia() != null ? t.getAgencia().getNombre() : "";
+            case 5: return t.getTelefono();
+            case 6: return t.getCorreo();
             default: return null;
         }
     }

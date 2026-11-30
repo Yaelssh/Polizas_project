@@ -15,11 +15,9 @@ import javax.swing.JTextField;
 
 public class PolizasVista extends JPanel {
 
-    protected JTextField txtIdPoliza, txtNumPoliza, txtPrecio, txtFechaInicio, txtFechaFin;
+    protected JTextField txtId, txtNumPoliza, txtDatosCliente, txtPlacas, txtAseguradora, txtFechaInicio, txtFechaFin, txtPrecio;
     protected JComboBox<Cliente> cmbCliente;
     protected JComboBox<Vehiculo> cmbVehiculo;
-    protected JComboBox<Agencia> cmbAgencia;
-    protected JComboBox<Aseguradora> cmbAseguradora;
     protected JComboBox<Cobertura> cmbCobertura;
     protected JComboBox<Agente> cmbAgente;
     protected JComboBox<EstadoPoliza> cmbEstado;
@@ -31,61 +29,65 @@ public class PolizasVista extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        JPanel panelCampos = new JPanel(new GridLayout(6, 4, 8, 6));
-        panelCampos.setBorder(BorderFactory.createTitledBorder("Emisión y Administración de Pólizas"));
+        JPanel panelCampos = new JPanel(new GridLayout(7, 4, 8, 6));
+        panelCampos.setBorder(BorderFactory.createTitledBorder("Registro de Póliza"));
 
-        txtIdPoliza = new JTextField();
-        txtIdPoliza.setEditable(false);
+        txtId = new JTextField();
+        txtId.setEditable(false);
         txtNumPoliza = new JTextField();
-
         cmbCliente = new JComboBox<>();
+        txtDatosCliente = new JTextField();
+        txtDatosCliente.setEditable(false);
         cmbVehiculo = new JComboBox<>();
-        cmbAgencia = new JComboBox<>();
-        cmbAseguradora = new JComboBox<>();
+        txtPlacas = new JTextField();
         cmbCobertura = new JComboBox<>();
+        txtAseguradora = new JTextField();
         cmbAgente = new JComboBox<>();
-        cmbEstado = new JComboBox<>(EstadoPoliza.values());
-
         txtPrecio = new JTextField();
         txtFechaInicio = new JTextField();
         txtFechaFin = new JTextField();
+        cmbEstado = new JComboBox<>(EstadoPoliza.values());
 
         panelCampos.add(new JLabel("ID Póliza:"));
-        panelCampos.add(txtIdPoliza);
+        panelCampos.add(txtId);
         panelCampos.add(new JLabel("Número de Póliza:"));
         panelCampos.add(txtNumPoliza);
 
         panelCampos.add(new JLabel("Cliente:"));
         panelCampos.add(cmbCliente);
-        panelCampos.add(new JLabel("Vehículo del Cliente:"));
+        panelCampos.add(new JLabel("Datos del Cliente:"));
+        panelCampos.add(txtDatosCliente);
+
+        panelCampos.add(new JLabel("Vehículo:"));
         panelCampos.add(cmbVehiculo);
+        panelCampos.add(new JLabel("Placas del Vehículo:"));
+        panelCampos.add(txtPlacas);
 
-        panelCampos.add(new JLabel("Agencia:"));
-        panelCampos.add(cmbAgencia);
-        panelCampos.add(new JLabel("Aseguradora:"));
-        panelCampos.add(cmbAseguradora);
-
-        panelCampos.add(new JLabel("Cobertura:"));
+        panelCampos.add(new JLabel("Tipo de Cobertura:"));
         panelCampos.add(cmbCobertura);
-        panelCampos.add(new JLabel("Agente Emisor:"));
+        panelCampos.add(new JLabel("Aseguradora:"));
+        panelCampos.add(txtAseguradora);
+
+        panelCampos.add(new JLabel("Agente:"));
         panelCampos.add(cmbAgente);
+        panelCampos.add(new JLabel("Precio ($):"));
+        panelCampos.add(txtPrecio);
 
         panelCampos.add(new JLabel("Fecha Inicio (AAAA-MM-DD):"));
         panelCampos.add(txtFechaInicio);
         panelCampos.add(new JLabel("Fecha Fin (AAAA-MM-DD):"));
         panelCampos.add(txtFechaFin);
 
-        panelCampos.add(new JLabel("Precio ($):"));
-        panelCampos.add(txtPrecio);
         panelCampos.add(new JLabel("Estado:"));
         panelCampos.add(cmbEstado);
+        panelCampos.add(new JLabel());
+        panelCampos.add(new JLabel());
 
         JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 5));
-        btnAgregar = new JButton("Emitir Póliza");
+        btnAgregar = new JButton("Agregar");
         btnActualizar = new JButton("Actualizar");
         btnEliminar = new JButton("Eliminar");
         btnLimpiar = new JButton("Limpiar");
-
         panelBotones.add(btnAgregar);
         panelBotones.add(btnActualizar);
         panelBotones.add(btnEliminar);

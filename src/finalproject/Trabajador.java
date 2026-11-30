@@ -4,20 +4,20 @@ import java.util.Objects;
 
 public abstract class Trabajador extends Persona {
 
-    protected int idTrabajador;
-    protected String numColaborador;
-    protected Agencia agencia;
+    private int idTrabajador;
+    private String numColaborador;
+    private Rol rol;
+    private Agencia agencia;
 
     public Trabajador() {
-        super();
     }
 
-    public Trabajador(int idTrabajador, int idPersona, String primerNombre, String segundoNombre,
-                      String apellidoPaterno, String apellidoMaterno, String telefono,
-                      String correo, String numColaborador, Agencia agencia) {
-        super(idPersona, primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno, telefono, correo);
+    public Trabajador(int idTrabajador, int idPersona, String nombreCompleto,
+                      String telefono, String correo, String numColaborador, Rol rol, Agencia agencia) {
+        super(idPersona, nombreCompleto, "", "", "", telefono, correo);
         this.idTrabajador = idTrabajador;
         this.numColaborador = numColaborador;
+        this.rol = rol;
         this.agencia = agencia;
     }
 
@@ -27,10 +27,11 @@ public abstract class Trabajador extends Persona {
     public String getNumColaborador() { return numColaborador; }
     public void setNumColaborador(String numColaborador) { this.numColaborador = numColaborador; }
 
+    public Rol getRol() { return rol; }
+    public void setRol(Rol rol) { this.rol = rol; }
+
     public Agencia getAgencia() { return agencia; }
     public void setAgencia(Agencia agencia) { this.agencia = agencia; }
-
-    public abstract Rol getRol();
 
     @Override
     public boolean equals(Object o) {
@@ -46,6 +47,7 @@ public abstract class Trabajador extends Persona {
 
     @Override
     public String toString() {
-        return getNombreCompleto() + (numColaborador != null ? " (" + numColaborador + ")" : "");
+        if (idTrabajador == 0) return "-- Sin agente asignado --";
+        return getNombreCompleto() + " (" + numColaborador + ")";
     }
 }

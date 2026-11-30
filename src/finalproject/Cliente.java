@@ -5,34 +5,28 @@ import java.util.Objects;
 public class Cliente extends Persona {
 
     private int idCliente;
+    private int edad;
     private String rfc;
-    private Domicilio domicilio;
 
     public Cliente() {
-        super();
     }
 
-    public Cliente(int idCliente, int idPersona, String primerNombre, String segundoNombre,
-                   String apellidoPaterno, String apellidoMaterno, String telefono,
-                   String correo, String rfc, Domicilio domicilio) {
-        super(idPersona, primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno, telefono, correo);
+    public Cliente(int idCliente, int idPersona, String nombreCompleto, int edad,
+                   String rfc, String telefono, String correo) {
+        super(idPersona, nombreCompleto, "", "", "", telefono, correo);
         this.idCliente = idCliente;
+        this.edad = edad;
         this.rfc = rfc;
-        this.domicilio = domicilio;
     }
 
     public int getIdCliente() { return idCliente; }
     public void setIdCliente(int idCliente) { this.idCliente = idCliente; }
 
+    public int getEdad() { return edad; }
+    public void setEdad(int edad) { this.edad = edad; }
+
     public String getRfc() { return rfc; }
     public void setRfc(String rfc) { this.rfc = rfc; }
-
-    public Domicilio getDomicilio() { return domicilio; }
-    public void setDomicilio(Domicilio domicilio) { this.domicilio = domicilio; }
-
-    public String consultarMisPolizas() {
-        return "Pólizas asociadas al cliente: " + getNombreCompleto() + " (RFC: " + rfc + ")";
-    }
 
     @Override
     public boolean equals(Object o) {
@@ -48,6 +42,6 @@ public class Cliente extends Persona {
 
     @Override
     public String toString() {
-        return getNombreCompleto() + (rfc != null && !rfc.isBlank() ? " (" + rfc + ")" : "");
+        return getNombreCompleto() + " (" + rfc + ")";
     }
 }

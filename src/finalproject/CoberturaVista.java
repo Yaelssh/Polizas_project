@@ -24,6 +24,8 @@ public class CoberturaVista extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         JPanel panelCampos = new JPanel(new GridLayout(2, 4, 8, 6));
+        panelCampos.setBorder(BorderFactory.createTitledBorder("Registro de Tipos de Cobertura"));
+
         txtId = new JTextField();
         txtId.setEditable(false);
         txtTipo = new JTextField();
@@ -32,10 +34,10 @@ public class CoberturaVista extends JPanel {
 
         panelCampos.add(new JLabel("ID:"));
         panelCampos.add(txtId);
-        panelCampos.add(new JLabel("Tipo:"));
+        panelCampos.add(new JLabel("Tipo de Cobertura:"));
         panelCampos.add(txtTipo);
 
-        panelCampos.add(new JLabel("Monto:"));
+        panelCampos.add(new JLabel("Monto ($):"));
         panelCampos.add(txtMonto);
         panelCampos.add(new JLabel("Vigencia:"));
         panelCampos.add(txtVigencia);
@@ -45,7 +47,6 @@ public class CoberturaVista extends JPanel {
         btnActualizar = new JButton("Actualizar");
         btnEliminar = new JButton("Eliminar");
         btnLimpiar = new JButton("Limpiar");
-
         panelBotones.add(btnAgregar);
         panelBotones.add(btnActualizar);
         panelBotones.add(btnEliminar);

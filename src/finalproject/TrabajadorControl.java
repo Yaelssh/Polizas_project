@@ -9,25 +9,15 @@ public class TrabajadorControl {
 
     private final TrabajadoresVista vista;
     private final TrabajadorDAO dao = new TrabajadorDAO();
-    private final AgenciaDAO agenciaDAO = new AgenciaDAO();
-    private Trabajador trabajadorSeleccionado = null;
+    private Trabajador seleccionado = null;
 
     public TrabajadorControl(TrabajadoresVista vista) {
         this.vista = vista;
         eventos();
-        cargarAgencias();
         cargarTabla();
     }
 
-    private void cargarAgencias() {
-        try {
-            vista.actualizarAgencias(agenciaDAO.read());
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(vista, "Error al cargar agencias: " + ex.getMessage());
-        }
-    }
-
-    private void cargarTabla() {
+    public void cargarTabla() {
         try {
             vista.actualizarTabla(dao.read());
         } catch (SQLException ex) {
@@ -36,79 +26,61 @@ public class TrabajadorControl {
     }
 
     private void limpiar() {
-        trabajadorSeleccionado = null;
-        vista.txtIdTrabajador.setText("");
+        seleccionado = null;
+        vista.txtId.setText("");
+        vista.txtNombreCompleto.setText("");
         vista.txtNumColaborador.setText("");
-        vista.txtPrimerNombre.setText("");
-        vista.txtSegundoNombre.setText("");
-        vista.txtApellidoPaterno.setText("");
-        vista.txtApellidoMaterno.setText("");
+        vista.txtAgencia.setText("");
         vista.txtTelefono.setText("");
         vista.txtCorreo.setText("");
         vista.cmbRol.setSelectedIndex(0);
-        if (vista.cmbAgencia.getItemCount() > 0) {
-            vista.cmbAgencia.setSelectedIndex(0);
-        }
         vista.tabla.clearSelection();
     }
 
     private Trabajador leerFormulario(int idTrabajador, int idPersona) {
-        String numColaborador = vista.txtNumColaborador.getText().trim();
-        Rol rol = (Rol) vista.cmbRol.getSelectedItem();
-        Agencia agencia = (Agencia) vista.cmbAgencia.getSelectedItem();
-        String primerNombre = vista.txtPrimerNombre.getText().trim();
-        String segundoNombre = vista.txtSegundoNombre.getText().trim();
-        String apellidoPaterno = vista.txtApellidoPaterno.getText().trim();
-        String apellidoMaterno = vista.txtApellidoMaterno.getText().trim();
-        String telefono = vista.txtTelefono.getText().trim();
+        String nombre = vista.txtNombreCompleto.getText().trim();
+        String numCol = vista.txtNumColaborador.getText().trim().toUpperCase();
+        String nomAgencia = vista.txtAgencia.getText().trim();
+        String tel = vista.txtTelefono.getText().trim();
         String correo = vista.txtCorreo.getText().trim();
+        Rol rol = (Rol) vista.cmbRol.getSelectedItem();
 
-        if (numColaborador.isEmpty() || primerNombre.isEmpty() || apellidoPaterno.isEmpty()) {
-            JOptionPane.showMessageDialog(vista, "Número de colaborador, primer nombre y apellido paterno son obligatorios.");
-            return null;
-        }
-        if (rol == null || agencia == null) {
-            JOptionPane.showMessageDialog(vista, "Selecciona el puesto y la agencia.");
+        if (nombre.isEmpty() || numCol.isEmpty() || nomAgencia.isEmpty()) {
+            JOptionPane.showMessageDialog(vista, "Completa nombre, número de colaborador y agencia.");
             return null;
         }
 
-        switch (rol) {
-            case ADMIN:
-                return new Admin(idTrabajador, idPersona, primerNombre, segundoNombre,
-                        apellidoPaterno, apellidoMaterno, telefono, correo, numColaborador, agencia);
-            case AGENTE:
-                return new Agente(idTrabajador, idPersona, primerNombre, segundoNombre,
-                        apellidoPaterno, apellidoMaterno, telefono, correo, numColaborador, agencia);
-            case VENDEDOR:
-                return new Vendedor(idTrabajador, idPersona, primerNombre, segundoNombre,
-                        apellidoPaterno, apellidoMaterno, telefono, correo, numColaborador, agencia);
-            default:
-                return null;
+        Agencia agencia = new Agencia(0, nomAgencia, "", "", "", "");
+        if (rol == Rol.ADMIN) {
+            return new Admin(idTrabajador, idPersona, nombre, tel, correo, numCol, agencia);
+        } else if (rol == Rol.VENDEDOR) {
+            return new Vendedor(idTrabajador, idPersona, nombre, tel, correo, numCol, agencia);
         }
+        return new Agente(idTrabajador, idPersona, nombre, tel, correo, numCol, agencia);
     }
 
     private void eventos() {
         vista.btnAgregar.addActionListener(e -> {
-            Trabajador nuevo = leerFormulario(0, 0);
-            if (nuevo == null) return;
+            Trabajador t = leerFormulario(0, 0);
+            if (t == null) return;
             try {
-                dao.create(nuevo);
+                dao.create(t);
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(vista, "Error al registrar trabajador: " + ex.getMessage());
+                JOptionPane.showMessageDialog(vista, "Error al guardar trabajador: " + ex.getMessage());
             }
         });
 
         vista.btnActualizar.addActionListener(e -> {
-            if (trabajadorSeleccionado == null) {
+            if (seleccionado == null) {
                 JOptionPane.showMessageDialog(vista, "Selecciona un trabajador de la tabla.");
                 return;
             }
-            Trabajador editado = leerFormulario(trabajadorSeleccionado.getIdTrabajador(), trabajadorSeleccionado.getIdPersona());
-            if (editado == null) return;
+            Trabajador t = leerFormulario(seleccionado.getIdTrabajador(), seleccionado.getIdPersona());
+            if (t == null) return;
             try {
-                dao.update(editado);
+                dao.update(t);
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
@@ -117,21 +89,16 @@ public class TrabajadorControl {
         });
 
         vista.btnEliminar.addActionListener(e -> {
-            if (trabajadorSeleccionado == null) {
+            if (seleccionado == null) {
                 JOptionPane.showMessageDialog(vista, "Selecciona un trabajador de la tabla.");
                 return;
             }
-            int confirm = JOptionPane.showConfirmDialog(vista,
-                    "¿Eliminar al trabajador " + trabajadorSeleccionado.getNombreCompleto() + "?",
-                    "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
-            if (confirm != JOptionPane.YES_OPTION) return;
-
             try {
-                dao.delete(trabajadorSeleccionado);
+                dao.delete(seleccionado);
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(vista, "No se puede eliminar (puede tener pólizas asignadas): " + ex.getMessage());
+                JOptionPane.showMessageDialog(vista, "No se puede eliminar (tiene pólizas asignadas): " + ex.getMessage());
             }
         });
 
@@ -142,17 +109,14 @@ public class TrabajadorControl {
             public void mouseClicked(MouseEvent e) {
                 int fila = vista.tabla.getSelectedRow();
                 if (fila >= 0) {
-                    trabajadorSeleccionado = vista.modeloTabla.getTrabajador(fila);
-                    vista.txtIdTrabajador.setText(String.valueOf(trabajadorSeleccionado.getIdTrabajador()));
-                    vista.txtNumColaborador.setText(trabajadorSeleccionado.getNumColaborador());
-                    vista.cmbRol.setSelectedItem(trabajadorSeleccionado.getRol());
-                    vista.cmbAgencia.setSelectedItem(trabajadorSeleccionado.getAgencia());
-                    vista.txtPrimerNombre.setText(trabajadorSeleccionado.getPrimerNombre());
-                    vista.txtSegundoNombre.setText(trabajadorSeleccionado.getSegundoNombre());
-                    vista.txtApellidoPaterno.setText(trabajadorSeleccionado.getApellidoPaterno());
-                    vista.txtApellidoMaterno.setText(trabajadorSeleccionado.getApellidoMaterno());
-                    vista.txtTelefono.setText(trabajadorSeleccionado.getTelefono());
-                    vista.txtCorreo.setText(trabajadorSeleccionado.getCorreo());
+                    seleccionado = vista.modeloTabla.getTrabajador(fila);
+                    vista.txtId.setText(String.valueOf(seleccionado.getIdTrabajador()));
+                    vista.txtNombreCompleto.setText(seleccionado.getNombreCompleto());
+                    vista.txtNumColaborador.setText(seleccionado.getNumColaborador());
+                    vista.cmbRol.setSelectedItem(seleccionado.getRol());
+                    vista.txtAgencia.setText(seleccionado.getAgencia() != null ? seleccionado.getAgencia().getNombre() : "");
+                    vista.txtTelefono.setText(seleccionado.getTelefono());
+                    vista.txtCorreo.setText(seleccionado.getCorreo());
                 }
             }
         });

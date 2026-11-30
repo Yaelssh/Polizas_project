@@ -6,7 +6,8 @@ public class Municipio {
 
     private int idMunicipio;
     private String nombreMunicipio;
-    private Estado estado;   
+    private Estado estado;
+
     public Municipio() {
     }
 

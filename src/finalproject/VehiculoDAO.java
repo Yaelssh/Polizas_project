@@ -10,66 +10,49 @@ import java.util.List;
 
 public class VehiculoDAO implements DAO<Vehiculo> {
 
-    private static final String SELECT_BASE =
-            "SELECT v.id_vehiculo, v.placas, v.numero_serie, v.anio, "
-          + "       cl.id_cliente, cl.rfc, "
-          + "       p.id_persona, p.primer_nombre, p.segundo_nombre, "
-          + "       p.apellido_paterno, p.apellido_materno, p.telefono, p.correo, "
-          + "       tv.id_tipo, tv.tipo, "
-          + "       mo.id_modelo, mo.nombre_modelo, "
-          + "       ma.id_marca, ma.nombre_marca "
-          + "FROM vehiculo v "
-          + "JOIN cliente cl ON cl.id_cliente = v.id_cliente "
-          + "JOIN persona p ON p.id_persona = cl.id_persona "
-          + "JOIN tipo_vehiculo tv ON tv.id_tipo = v.id_tipo "
-          + "JOIN modelo mo ON mo.id_modelo = v.id_modelo "
-          + "JOIN marca ma ON ma.id_marca = mo.id_marca ";
-
     @Override
     public int create(Vehiculo v) throws SQLException {
-        String sql = "INSERT INTO vehiculo (placas, numero_serie, anio, id_cliente, id_tipo, id_modelo) VALUES (?, ?, ?, ?, ?, ?)";
-        try (Connection cnx = Conexion.getConexion();
-             PreparedStatement ps = cnx.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setString(1, v.getPlacas());
-            ps.setString(2, v.getNumeroSerie());
-            ps.setInt(3, v.getAnio());
-            ps.setInt(4, v.getCliente().getIdCliente());
-            ps.setInt(5, v.getTipoVehiculo().getIdTipo());
-            ps.setInt(6, v.getModelo().getIdModelo());
-            int filas = ps.executeUpdate();
-            try (ResultSet rs = ps.getGeneratedKeys()) {
-                if (rs.next()) {
-                    v.setIdVehiculo(rs.getInt(1));
+        try (Connection cnx = Conexion.getConexion()) {
+            int idTipo = obtenerOCrearTipo(cnx, v.getTipoVehiculo().getTipo());
+            v.getTipoVehiculo().setIdTipo(idTipo);
+
+            int idMarca = obtenerOCrearMarca(cnx, v.getModelo().getMarca().getNombreMarca());
+            v.getModelo().getMarca().setIdMarca(idMarca);
+
+            int idModelo = obtenerOCrearModelo(cnx, v.getModelo().getNombreModelo(), idMarca);
+            v.getModelo().setIdModelo(idModelo);
+
+            String sql = "INSERT INTO vehiculo (id_tipo, id_modelo) VALUES (?, ?)";
+            try (PreparedStatement ps = cnx.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setInt(1, idTipo);
+                ps.setInt(2, idModelo);
+                int filas = ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) v.setIdVehiculo(rs.getInt(1));
                 }
+                return filas;
             }
-            return filas;
         }
     }
 
     @Override
     public List<Vehiculo> read() throws SQLException {
         List<Vehiculo> lista = new ArrayList<>();
-        String sql = SELECT_BASE + "ORDER BY p.apellido_paterno, p.primer_nombre, v.placas";
+        String sql = "SELECT v.id_vehiculo, tv.id_tipo, tv.tipo, "
+                   + "       mo.id_modelo, mo.nombre_modelo, ma.id_marca, ma.nombre_marca "
+                   + "FROM vehiculo v "
+                   + "JOIN tipo_vehiculo tv ON tv.id_tipo = v.id_tipo "
+                   + "JOIN modelo mo ON mo.id_modelo = v.id_modelo "
+                   + "JOIN marca ma ON ma.id_marca = mo.id_marca "
+                   + "ORDER BY ma.nombre_marca, mo.nombre_modelo";
         try (Connection cnx = Conexion.getConexion();
              PreparedStatement ps = cnx.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                lista.add(mapearVehiculo(rs));
-            }
-        }
-        return lista;
-    }
-
-    public List<Vehiculo> readByCliente(int idCliente) throws SQLException {
-        List<Vehiculo> lista = new ArrayList<>();
-        String sql = SELECT_BASE + "WHERE v.id_cliente = ? ORDER BY v.placas";
-        try (Connection cnx = Conexion.getConexion();
-             PreparedStatement ps = cnx.prepareStatement(sql)) {
-            ps.setInt(1, idCliente);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapearVehiculo(rs));
-                }
+                TipoVehiculo tv = new TipoVehiculo(rs.getInt("id_tipo"), rs.getString("tipo"));
+                Marca ma = new Marca(rs.getInt("id_marca"), rs.getString("nombre_marca"));
+                Modelo mo = new Modelo(rs.getInt("id_modelo"), rs.getString("nombre_modelo"), ma);
+                lista.add(new Vehiculo(rs.getInt("id_vehiculo"), tv, mo));
             }
         }
         return lista;
@@ -77,17 +60,18 @@ public class VehiculoDAO implements DAO<Vehiculo> {
 
     @Override
     public int update(Vehiculo v) throws SQLException {
-        String sql = "UPDATE vehiculo SET placas = ?, numero_serie = ?, anio = ?, id_cliente = ?, id_tipo = ?, id_modelo = ? WHERE id_vehiculo = ?";
-        try (Connection cnx = Conexion.getConexion();
-             PreparedStatement ps = cnx.prepareStatement(sql)) {
-            ps.setString(1, v.getPlacas());
-            ps.setString(2, v.getNumeroSerie());
-            ps.setInt(3, v.getAnio());
-            ps.setInt(4, v.getCliente().getIdCliente());
-            ps.setInt(5, v.getTipoVehiculo().getIdTipo());
-            ps.setInt(6, v.getModelo().getIdModelo());
-            ps.setInt(7, v.getIdVehiculo());
-            return ps.executeUpdate();
+        try (Connection cnx = Conexion.getConexion()) {
+            int idTipo = obtenerOCrearTipo(cnx, v.getTipoVehiculo().getTipo());
+            int idMarca = obtenerOCrearMarca(cnx, v.getModelo().getMarca().getNombreMarca());
+            int idModelo = obtenerOCrearModelo(cnx, v.getModelo().getNombreModelo(), idMarca);
+
+            String sql = "UPDATE vehiculo SET id_tipo = ?, id_modelo = ? WHERE id_vehiculo = ?";
+            try (PreparedStatement ps = cnx.prepareStatement(sql)) {
+                ps.setInt(1, idTipo);
+                ps.setInt(2, idModelo);
+                ps.setInt(3, v.getIdVehiculo());
+                return ps.executeUpdate();
+            }
         }
     }
 
@@ -101,44 +85,58 @@ public class VehiculoDAO implements DAO<Vehiculo> {
         }
     }
 
-    private Vehiculo mapearVehiculo(ResultSet rs) throws SQLException {
-        Cliente cliente = new Cliente(
-                rs.getInt("id_cliente"),
-                rs.getInt("id_persona"),
-                rs.getString("primer_nombre"),
-                rs.getString("segundo_nombre"),
-                rs.getString("apellido_paterno"),
-                rs.getString("apellido_materno"),
-                rs.getString("telefono"),
-                rs.getString("correo"),
-                rs.getString("rfc"),
-                null
-        );
+    private int obtenerOCrearTipo(Connection cnx, String nombreTipo) throws SQLException {
+        try (PreparedStatement ps = cnx.prepareStatement("SELECT id_tipo FROM tipo_vehiculo WHERE LOWER(tipo) = LOWER(?)")) {
+            ps.setString(1, nombreTipo.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        try (PreparedStatement ps = cnx.prepareStatement("INSERT INTO tipo_vehiculo (tipo) VALUES (?)", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, nombreTipo.trim());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        throw new SQLException("Error al registrar tipo de vehículo.");
+    }
 
-        Marca marca = new Marca(
-                rs.getInt("id_marca"),
-                rs.getString("nombre_marca")
-        );
+    private int obtenerOCrearMarca(Connection cnx, String nombreMarca) throws SQLException {
+        try (PreparedStatement ps = cnx.prepareStatement("SELECT id_marca FROM marca WHERE LOWER(nombre_marca) = LOWER(?)")) {
+            ps.setString(1, nombreMarca.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        try (PreparedStatement ps = cnx.prepareStatement("INSERT INTO marca (nombre_marca) VALUES (?)", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, nombreMarca.trim());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        throw new SQLException("Error al registrar marca.");
+    }
 
-        Modelo modelo = new Modelo(
-                rs.getInt("id_modelo"),
-                rs.getString("nombre_modelo"),
-                marca
-        );
-
-        TipoVehiculo tipoVehiculo = new TipoVehiculo(
-                rs.getInt("id_tipo"),
-                rs.getString("tipo")
-        );
-
-        return new Vehiculo(
-                rs.getInt("id_vehiculo"),
-                rs.getString("placas"),
-                rs.getString("numero_serie"),
-                rs.getInt("anio"),
-                cliente,
-                modelo,
-                tipoVehiculo
-        );
+    private int obtenerOCrearModelo(Connection cnx, String nombreModelo, int idMarca) throws SQLException {
+        try (PreparedStatement ps = cnx.prepareStatement(
+                "SELECT id_modelo FROM modelo WHERE LOWER(nombre_modelo) = LOWER(?) AND id_marca = ?")) {
+            ps.setString(1, nombreModelo.trim());
+            ps.setInt(2, idMarca);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        try (PreparedStatement ps = cnx.prepareStatement(
+                "INSERT INTO modelo (nombre_modelo, id_marca) VALUES (?, ?)", Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, nombreModelo.trim());
+            ps.setInt(2, idMarca);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        throw new SQLException("Error al registrar modelo.");
     }
 }

@@ -16,7 +16,7 @@ public class CoberturaControl {
         cargarTabla();
     }
 
-    private void cargarTabla() {
+    public void cargarTabla() {
         try {
             vista.actualizarTabla(dao.read());
         } catch (SQLException ex) {
@@ -34,17 +34,16 @@ public class CoberturaControl {
 
     private Cobertura leerFormulario(int id) {
         String tipo = vista.txtTipo.getText().trim();
+        String montoTxt = vista.txtMonto.getText().trim();
         String vigencia = vista.txtVigencia.getText().trim();
-        String montoTexto = vista.txtMonto.getText().trim();
 
-        if (tipo.isEmpty() || vigencia.isEmpty() || montoTexto.isEmpty()) {
-            JOptionPane.showMessageDialog(vista, "Completa todos los campos de la cobertura.");
+        if (tipo.isEmpty() || montoTxt.isEmpty() || vigencia.isEmpty()) {
+            JOptionPane.showMessageDialog(vista, "Completa tipo, monto y vigencia.");
             return null;
         }
-
         double monto;
         try {
-            monto = Double.parseDouble(montoTexto);
+            monto = Double.parseDouble(montoTxt);
             if (monto <= 0) {
                 JOptionPane.showMessageDialog(vista, "El monto debe ser mayor a 0.");
                 return null;
@@ -53,7 +52,6 @@ public class CoberturaControl {
             JOptionPane.showMessageDialog(vista, "Ingresa un monto numérico válido.");
             return null;
         }
-
         return new Cobertura(id, tipo, monto, vigencia);
     }
 
@@ -66,7 +64,7 @@ public class CoberturaControl {
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(vista, "Error al guardar: " + ex.getMessage());
+                JOptionPane.showMessageDialog(vista, "Error al guardar cobertura: " + ex.getMessage());
             }
         });
 
@@ -75,15 +73,14 @@ public class CoberturaControl {
                 JOptionPane.showMessageDialog(vista, "Selecciona una cobertura de la tabla.");
                 return;
             }
-            int id = Integer.parseInt(vista.txtId.getText());
-            Cobertura c = leerFormulario(id);
+            Cobertura c = leerFormulario(Integer.parseInt(vista.txtId.getText()));
             if (c == null) return;
             try {
                 dao.update(c);
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(vista, "Error al actualizar: " + ex.getMessage());
+                JOptionPane.showMessageDialog(vista, "Error al actualizar cobertura: " + ex.getMessage());
             }
         });
 
@@ -93,12 +90,11 @@ public class CoberturaControl {
                 return;
             }
             try {
-                int id = Integer.parseInt(vista.txtId.getText());
-                dao.delete(new Cobertura(id, "", 0, ""));
+                dao.delete(new Cobertura(Integer.parseInt(vista.txtId.getText()), "", 0, ""));
                 limpiar();
                 cargarTabla();
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(vista, "No se puede eliminar: " + ex.getMessage());
+                JOptionPane.showMessageDialog(vista, "No se puede eliminar (está asignada a una póliza): " + ex.getMessage());
             }
         });
 
